@@ -1,3 +1,4 @@
+# yaml
 version: "3.8"
 
 # Goliath Testnet - 7 Node Configuration
@@ -9,11 +10,11 @@ x-node-common: &node-common
   user: root
   restart: unless-stopped
   mem_swappiness: 0
-  environment:
+  environment: &node_env
     PLATFORM_JAVA_HEAP_MIN: "${PLATFORM_JAVA_HEAP_MIN}"
     PLATFORM_JAVA_HEAP_MAX: "${PLATFORM_JAVA_HEAP_MAX}"
-    PLATFORM_JAVA_OPTS: ${PLATFORM_JAVA_OPTS}
-    GRPC_PLATFORM_JAVA_OPTS: ${GRPC_PLATFORM_JAVA_OPTS}
+    PLATFORM_JAVA_OPTS: "${PLATFORM_JAVA_OPTS}"
+    GRPC_PLATFORM_JAVA_OPTS: "${GRPC_PLATFORM_JAVA_OPTS}"
     # Enable blockstreams
     HEDERA_BLOCK_STREAM_ENABLED: "true"
     HEDERA_BLOCK_STREAM_PATH: "/opt/hgcapp/blockStreams"
@@ -32,7 +33,7 @@ services:
     container_name: goliath-node1
     hostname: goliath-node1
     environment:
-      <<: *node-common.environment
+      <<: *node_env
       NODE_ID: 1
       NODE_ACCOUNT_ID: 0.0.4
       GOSSIP_PORT: 6001
@@ -69,7 +70,7 @@ services:
     container_name: goliath-node2
     hostname: goliath-node2
     environment:
-      <<: *node-common.environment
+      <<: *node_env
       NODE_ID: 2
       NODE_ACCOUNT_ID: 0.0.5
       GOSSIP_PORT: 6002
@@ -100,7 +101,7 @@ services:
     container_name: goliath-node3
     hostname: goliath-node3
     environment:
-      <<: *node-common.environment
+      <<: *node_env
       NODE_ID: 3
       NODE_ACCOUNT_ID: 0.0.6
       GOSSIP_PORT: 6003
@@ -131,7 +132,7 @@ services:
     container_name: goliath-node4
     hostname: goliath-node4
     environment:
-      <<: *node-common.environment
+      <<: *node_env
       NODE_ID: 4
       NODE_ACCOUNT_ID: 0.0.7
       GOSSIP_PORT: 6004
@@ -215,7 +216,10 @@ services:
     networks:
       - goliath-network
     restart: unless-stopped
-    mem_limit: "${MIRROR_IMPORTER_MEM_LIMIT}"
+    deploy:
+      resources:
+        limits:
+          memory: "${MIRROR_IMPORTER_MEM_LIMIT}"
 
   rest:
     image: "${MIRROR_IMAGE_PREFIX}hedera-mirror-rest:${MIRROR_IMAGE_TAG}"
@@ -233,7 +237,10 @@ services:
     networks:
       - goliath-network
     restart: unless-stopped
-    mem_limit: "${MIRROR_REST_MEM_LIMIT}"
+    deploy:
+      resources:
+        limits:
+          memory: "${MIRROR_REST_MEM_LIMIT}"
 
   grpc:
     image: "${MIRROR_IMAGE_PREFIX}hedera-mirror-grpc:${MIRROR_IMAGE_TAG}"
@@ -251,7 +258,10 @@ services:
     networks:
       - goliath-network
     restart: unless-stopped
-    mem_limit: "${MIRROR_GRPC_MEM_LIMIT}"
+    deploy:
+      resources:
+        limits:
+          memory: "${MIRROR_GRPC_MEM_LIMIT}"
 
   web3:
     image: "${MIRROR_IMAGE_PREFIX}hedera-mirror-web3:${MIRROR_IMAGE_TAG}"
@@ -271,7 +281,10 @@ services:
     networks:
       - goliath-network
     restart: unless-stopped
-    mem_limit: "${MIRROR_WEB3_MEM_LIMIT}"
+    deploy:
+      resources:
+        limits:
+          memory: "${MIRROR_WEB3_MEM_LIMIT}"
 
   # --- JSON-RPC Relay ---
   relay:

@@ -52,7 +52,7 @@ exec_remote() {
     local host=$1
     local key=$2
     local cmd=$3
-    local user="cryptographer"
+    local user="crypt0grapher"
 
     log_info "Executing on $host: $cmd"
     ssh -i "$key" -o StrictHostKeyChecking=no "$user@$host" "$cmd" 2>&1 | tee -a "$LOG_FILE"
@@ -64,7 +64,7 @@ copy_to_remote() {
     local key=$2
     local source=$3
     local dest=$4
-    local user="cryptographer"
+    local user="crypt0grapher"
 
     log_info "Copying $source to $host:$dest"
     scp -i "$key" -o StrictHostKeyChecking=no -r "$source" "$user@$host:$dest" 2>&1 | tee -a "$LOG_FILE"
@@ -113,7 +113,7 @@ generate_certificates() {
 prepare_coordinator() {
     log_section "Preparing Coordinator Node (Bare Metal - Nodes 1-4)"
 
-    exec_remote "$COORDINATOR_HOST" "$COORDINATOR_KEY" "sudo mkdir -p /opt/goliath && sudo chown -R cryptographer:cryptographer /opt/goliath"
+    exec_remote "$COORDINATOR_HOST" "$COORDINATOR_KEY" "sudo mkdir -p /opt/goliath && sudo chown -R crypt0grapher:crypt0grapher /opt/goliath"
 
     # Clean existing deployment
     exec_remote "$COORDINATOR_HOST" "$COORDINATOR_KEY" "cd /opt/goliath && docker compose down -v || true"
@@ -189,7 +189,7 @@ prepare_vps_nodes() {
         # Clean existing deployment
         exec_remote "$vps_host" "$VPS_KEY" "sudo docker compose down -v || true"
         exec_remote "$vps_host" "$VPS_KEY" "sudo rm -rf /opt/goliath/* || true"
-        exec_remote "$vps_host" "$VPS_KEY" "sudo mkdir -p /opt/goliath && sudo chown -R cryptographer:cryptographer /opt/goliath"
+        exec_remote "$vps_host" "$VPS_KEY" "sudo mkdir -p /opt/goliath && sudo chown -R crypt0grapher:crypt0grapher /opt/goliath"
 
         # Create directory structure
         exec_remote "$vps_host" "$VPS_KEY" "mkdir -p /opt/goliath/{config,keys,tls,node-data}"
