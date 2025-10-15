@@ -1,0 +1,402 @@
+version: "3.8"
+
+# Goliath Testnet - 7 Node Configuration
+# Nodes 1-4: Bare metal coordinator machine
+# Nodes 5-7: Distributed VPS nodes
+
+x-node-common: &node-common
+  image: "${NETWORK_NODE_IMAGE_PREFIX}${NETWORK_NODE_IMAGE_NAME}:${NETWORK_NODE_IMAGE_TAG}"
+  user: root
+  restart: unless-stopped
+  mem_swappiness: 0
+  environment:
+    PLATFORM_JAVA_HEAP_MIN: "${PLATFORM_JAVA_HEAP_MIN}"
+    PLATFORM_JAVA_HEAP_MAX: "${PLATFORM_JAVA_HEAP_MAX}"
+    PLATFORM_JAVA_OPTS: ${PLATFORM_JAVA_OPTS}
+    GRPC_PLATFORM_JAVA_OPTS: ${GRPC_PLATFORM_JAVA_OPTS}
+    # Enable blockstreams
+    HEDERA_BLOCK_STREAM_ENABLED: "true"
+    HEDERA_BLOCK_STREAM_PATH: "/opt/hgcapp/blockStreams"
+    # Dynamic Address Book support
+    HEDERA_ADDRESS_BOOK_DYNAMIC: "true"
+    HEDERA_NODE_STAKE_REWARD_ENABLED: "true"
+    # Network branding
+    HEDERA_NETWORK_NAME: "Goliath testnet"
+    HEDERA_NATIVE_TOKEN_SYMBOL: "XCN"
+    HEDERA_CHAIN_ID: "8901"
+
+services:
+  # --- Four consensus nodes on the bare-metal host ---
+  goliath-node1:
+    <<: *node-common
+    container_name: goliath-node1
+    hostname: goliath-node1
+    environment:
+      <<: *node-common.environment
+      NODE_ID: 1
+      NODE_ACCOUNT_ID: 0.0.4
+      GOSSIP_PORT: 6001
+      GRPC_PORT: 50211
+      HEDERA_NODE_EXTERNAL_IP: "${NODE1_EXTERNAL_IP:-127.0.0.1}"
+    volumes:
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/accountBalances:/opt/hgcapp/accountBalances"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/recordStreams:/opt/hgcapp/recordStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/blockStreams:/opt/hgcapp/blockStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/eventStreams:/opt/hgcapp/eventStreams"
+      - "${APPLICATION_CONFIG_PATH}:/opt/hgcapp/services-hedera/HapiApp2.0/data/config"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/logs:/opt/hgcapp/services-hedera/HapiApp2.0/output"
+      - "${APPLICATION_ROOT_PATH}/node-data/keys:/opt/hgcapp/services-hedera/HapiApp2.0/data/keys"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/stats:/opt/hgcapp/services-hedera/HapiApp2.0/data/stats"
+      - "${APPLICATION_ROOT_PATH}/config.multinode.txt:/opt/hgcapp/services-hedera/HapiApp2.0/config.txt"
+      - "${APPLICATION_ROOT_PATH}/settings.txt:/opt/hgcapp/services-hedera/HapiApp2.0/settings.txt"
+      - "${APPLICATION_ROOT_PATH}/log4j2.xml:/opt/hgcapp/services-hedera/HapiApp2.0/log4j2.xml"
+      - "${APPLICATION_ROOT_PATH}/tls/node1-grpc.crt:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.crt:ro"
+      - "${APPLICATION_ROOT_PATH}/tls/node1-grpc.key:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.key:ro"
+    ports:
+      - "6001:6001/tcp"
+      - "50211:50211/tcp"
+    networks:
+      - goliath-network
+    healthcheck:
+      test: ["CMD","grep","-Ei","Now current platform status = ACTIVE|Hedera - HederaNode#0 is ACTIVE","/opt/hgcapp/services-hedera/HapiApp2.0/output/hgcaa.log"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+
+  goliath-node2:
+    <<: *node-common
+    container_name: goliath-node2
+    hostname: goliath-node2
+    environment:
+      <<: *node-common.environment
+      NODE_ID: 2
+      NODE_ACCOUNT_ID: 0.0.5
+      GOSSIP_PORT: 6002
+      GRPC_PORT: 50211
+      HEDERA_NODE_EXTERNAL_IP: "${NODE2_EXTERNAL_IP:-127.0.0.1}"
+    volumes:
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/accountBalances:/opt/hgcapp/accountBalances"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/recordStreams:/opt/hgcapp/recordStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/blockStreams:/opt/hgcapp/blockStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/eventStreams:/opt/hgcapp/eventStreams"
+      - "${APPLICATION_CONFIG_PATH}:/opt/hgcapp/services-hedera/HapiApp2.0/data/config"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/logs:/opt/hgcapp/services-hedera/HapiApp2.0/output"
+      - "${APPLICATION_ROOT_PATH}/node-data/keys:/opt/hgcapp/services-hedera/HapiApp2.0/data/keys"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/stats:/opt/hgcapp/services-hedera/HapiApp2.0/data/stats"
+      - "${APPLICATION_ROOT_PATH}/config.multinode.txt:/opt/hgcapp/services-hedera/HapiApp2.0/config.txt"
+      - "${APPLICATION_ROOT_PATH}/settings.txt:/opt/hgcapp/services-hedera/HapiApp2.0/settings.txt"
+      - "${APPLICATION_ROOT_PATH}/log4j2.xml:/opt/hgcapp/services-hedera/HapiApp2.0/log4j2.xml"
+      - "${APPLICATION_ROOT_PATH}/tls/node2-grpc.crt:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.crt:ro"
+      - "${APPLICATION_ROOT_PATH}/tls/node2-grpc.key:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.key:ro"
+    ports:
+      - "6002:6001/tcp"
+      - "50212:50211/tcp"
+    networks:
+      - goliath-network
+
+  goliath-node3:
+    <<: *node-common
+    container_name: goliath-node3
+    hostname: goliath-node3
+    environment:
+      <<: *node-common.environment
+      NODE_ID: 3
+      NODE_ACCOUNT_ID: 0.0.6
+      GOSSIP_PORT: 6003
+      GRPC_PORT: 50211
+      HEDERA_NODE_EXTERNAL_IP: "${NODE3_EXTERNAL_IP:-127.0.0.1}"
+    volumes:
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/accountBalances:/opt/hgcapp/accountBalances"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/recordStreams:/opt/hgcapp/recordStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/blockStreams:/opt/hgcapp/blockStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/eventStreams:/opt/hgcapp/eventStreams"
+      - "${APPLICATION_CONFIG_PATH}:/opt/hgcapp/services-hedera/HapiApp2.0/data/config"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/logs:/opt/hgcapp/services-hedera/HapiApp2.0/output"
+      - "${APPLICATION_ROOT_PATH}/node-data/keys:/opt/hgcapp/services-hedera/HapiApp2.0/data/keys"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/stats:/opt/hgcapp/services-hedera/HapiApp2.0/data/stats"
+      - "${APPLICATION_ROOT_PATH}/config.multinode.txt:/opt/hgcapp/services-hedera/HapiApp2.0/config.txt"
+      - "${APPLICATION_ROOT_PATH}/settings.txt:/opt/hgcapp/services-hedera/HapiApp2.0/settings.txt"
+      - "${APPLICATION_ROOT_PATH}/log4j2.xml:/opt/hgcapp/services-hedera/HapiApp2.0/log4j2.xml"
+      - "${APPLICATION_ROOT_PATH}/tls/node3-grpc.crt:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.crt:ro"
+      - "${APPLICATION_ROOT_PATH}/tls/node3-grpc.key:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.key:ro"
+    ports:
+      - "6003:6001/tcp"
+      - "50213:50211/tcp"
+    networks:
+      - goliath-network
+
+  goliath-node4:
+    <<: *node-common
+    container_name: goliath-node4
+    hostname: goliath-node4
+    environment:
+      <<: *node-common.environment
+      NODE_ID: 4
+      NODE_ACCOUNT_ID: 0.0.7
+      GOSSIP_PORT: 6004
+      GRPC_PORT: 50211
+      HEDERA_NODE_EXTERNAL_IP: "${NODE4_EXTERNAL_IP:-127.0.0.1}"
+    volumes:
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/accountBalances:/opt/hgcapp/accountBalances"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/recordStreams:/opt/hgcapp/recordStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/blockStreams:/opt/hgcapp/blockStreams"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/eventStreams:/opt/hgcapp/eventStreams"
+      - "${APPLICATION_CONFIG_PATH}:/opt/hgcapp/services-hedera/HapiApp2.0/data/config"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/logs:/opt/hgcapp/services-hedera/HapiApp2.0/output"
+      - "${APPLICATION_ROOT_PATH}/node-data/keys:/opt/hgcapp/services-hedera/HapiApp2.0/data/keys"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/stats:/opt/hgcapp/services-hedera/HapiApp2.0/data/stats"
+      - "${APPLICATION_ROOT_PATH}/config.multinode.txt:/opt/hgcapp/services-hedera/HapiApp2.0/config.txt"
+      - "${APPLICATION_ROOT_PATH}/settings.txt:/opt/hgcapp/services-hedera/HapiApp2.0/settings.txt"
+      - "${APPLICATION_ROOT_PATH}/log4j2.xml:/opt/hgcapp/services-hedera/HapiApp2.0/log4j2.xml"
+      - "${APPLICATION_ROOT_PATH}/tls/node4-grpc.crt:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.crt:ro"
+      - "${APPLICATION_ROOT_PATH}/tls/node4-grpc.key:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.key:ro"
+    ports:
+      - "6004:6001/tcp"
+      - "50214:50211/tcp"
+    networks:
+      - goliath-network
+
+  # --- Mirror Node Components ---
+  db:
+    image: "${MIRROR_POSTGRES_IMAGE}"
+    container_name: goliath-mirror-db
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: mirror_node
+      POSTGRES_USER: mirror_node
+      POSTGRES_PASSWORD: mirror_node_pass
+      POSTGRES_MAX_CONNECTIONS: 500
+    volumes:
+      - "${APPLICATION_ROOT_PATH}/mirror/db:/var/lib/postgresql/data"
+      - "${APPLICATION_ROOT_PATH}/compose-network/mirror-node/init.sh:/docker-entrypoint-initdb.d/init.sh"
+    ports:
+      - "5432:5432"
+    networks:
+      - goliath-network
+    restart: unless-stopped
+
+  importer:
+    image: "${MIRROR_IMAGE_PREFIX}hedera-mirror-importer:${MIRROR_IMAGE_TAG}"
+    container_name: goliath-mirror-importer
+    environment:
+      HEDERA_MIRROR_IMPORTER_DB_HOST: db
+      HEDERA_MIRROR_IMPORTER_DB_NAME: mirror_node
+      HEDERA_MIRROR_IMPORTER_DB_USERNAME: mirror_node
+      HEDERA_MIRROR_IMPORTER_DB_PASSWORD: mirror_node_pass
+      HEDERA_MIRROR_IMPORTER_NETWORK: OTHER
+      HEDERA_MIRROR_IMPORTER_STARTDATE: "2025-01-01T00:00:00Z"
+      # Enable blockstream ingestion
+      HEDERA_MIRROR_IMPORTER_STREAM_BLOCKSTREAM_ENABLED: "true"
+      HEDERA_MIRROR_IMPORTER_STREAM_BLOCKSTREAM_PATH: "/data/blockStreams"
+      # Record and event streams
+      HEDERA_MIRROR_IMPORTER_STREAM_RECORDSTREAM_ENABLED: "true"
+      HEDERA_MIRROR_IMPORTER_STREAM_RECORDSTREAM_PATH: "/data/recordStreams"
+      HEDERA_MIRROR_IMPORTER_STREAM_EVENTSTREAM_ENABLED: "true"
+      HEDERA_MIRROR_IMPORTER_STREAM_EVENTSTREAM_PATH: "/data/eventStreams"
+      # Dynamic Address Book support
+      HEDERA_MIRROR_IMPORTER_ADDRESSBOOK_DYNAMIC: "true"
+    volumes:
+      # Mount all node streams for ingestion
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/recordStreams:/data/recordStreams/node1"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/recordStreams:/data/recordStreams/node2"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/recordStreams:/data/recordStreams/node3"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/recordStreams:/data/recordStreams/node4"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/blockStreams:/data/blockStreams/node1"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/blockStreams:/data/blockStreams/node2"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/blockStreams:/data/blockStreams/node3"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/blockStreams:/data/blockStreams/node4"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/eventStreams:/data/eventStreams/node1"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/eventStreams:/data/eventStreams/node2"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/eventStreams:/data/eventStreams/node3"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/eventStreams:/data/eventStreams/node4"
+    depends_on:
+      - db
+    networks:
+      - goliath-network
+    restart: unless-stopped
+    mem_limit: "${MIRROR_IMPORTER_MEM_LIMIT}"
+
+  rest:
+    image: "${MIRROR_IMAGE_PREFIX}hedera-mirror-rest:${MIRROR_IMAGE_TAG}"
+    container_name: goliath-mirror-rest
+    environment:
+      HEDERA_MIRROR_REST_DB_HOST: db
+      HEDERA_MIRROR_REST_DB_NAME: mirror_node
+      HEDERA_MIRROR_REST_DB_USERNAME: mirror_node
+      HEDERA_MIRROR_REST_DB_PASSWORD: mirror_node_pass
+      HEDERA_MIRROR_REST_NETWORK: OTHER
+    ports:
+      - "5551:5551"
+    depends_on:
+      - db
+    networks:
+      - goliath-network
+    restart: unless-stopped
+    mem_limit: "${MIRROR_REST_MEM_LIMIT}"
+
+  grpc:
+    image: "${MIRROR_IMAGE_PREFIX}hedera-mirror-grpc:${MIRROR_IMAGE_TAG}"
+    container_name: goliath-mirror-grpc
+    environment:
+      HEDERA_MIRROR_GRPC_DB_HOST: db
+      HEDERA_MIRROR_GRPC_DB_NAME: mirror_node
+      HEDERA_MIRROR_GRPC_DB_USERNAME: mirror_node
+      HEDERA_MIRROR_GRPC_DB_PASSWORD: mirror_node_pass
+      HEDERA_MIRROR_GRPC_NETWORK: OTHER
+    ports:
+      - "5600:5600"
+    depends_on:
+      - db
+    networks:
+      - goliath-network
+    restart: unless-stopped
+    mem_limit: "${MIRROR_GRPC_MEM_LIMIT}"
+
+  web3:
+    image: "${MIRROR_IMAGE_PREFIX}hedera-mirror-web3:${MIRROR_IMAGE_TAG}"
+    container_name: goliath-mirror-web3
+    environment:
+      HEDERA_MIRROR_WEB3_DB_HOST: db
+      HEDERA_MIRROR_WEB3_DB_NAME: mirror_node
+      HEDERA_MIRROR_WEB3_DB_USERNAME: mirror_node
+      HEDERA_MIRROR_WEB3_DB_PASSWORD: mirror_node_pass
+      # Enable modularized services for better performance
+      HEDERA_MIRROR_WEB3_EVM_MODULARIZED_SERVICES: "${MIRROR_WEB3_EVM_MODULARIZEDSERVICES}"
+      HEDERA_MIRROR_WEB3_EVM_MODULARIZED_TRAFFIC_PERCENT: "${MIRROR_WEB3_EVM_MODULARIZEDTRAFFICPERCENT}"
+    ports:
+      - "8545:8545"
+    depends_on:
+      - db
+    networks:
+      - goliath-network
+    restart: unless-stopped
+    mem_limit: "${MIRROR_WEB3_MEM_LIMIT}"
+
+  # --- JSON-RPC Relay ---
+  relay:
+    image: "${RELAY_IMAGE_PREFIX}hedera-json-rpc-relay:${RELAY_IMAGE_TAG}"
+    container_name: goliath-json-rpc-relay
+    environment:
+      HEDERA_NETWORK: OTHER
+      MIRROR_NODE_URL: "http://grpc:5600"
+      MIRROR_NODE_RETRIES: 10
+      MIRROR_NODE_RETRY_DELAY: 5000
+      LOCAL_NODE: "true"
+      # Custom chain configuration
+      CHAIN_ID: "${RELAY_CHAIN_ID}"
+      NETWORK_NAME: "${RELAY_NETWORK_NAME}"
+      NATIVE_CURRENCY_SYMBOL: "${RELAY_NATIVE_SYMBOL}"
+      CLIENT_VERSION: "${RELAY_CLIENT_VERSION}"
+      # Rate limits
+      HBAR_RATE_LIMIT_BASIC: "${RELAY_HBAR_RATE_LIMIT_BASIC}"
+      HBAR_RATE_LIMIT_EXTENDED: "${RELAY_HBAR_RATE_LIMIT_EXTENDED}"
+      HBAR_RATE_LIMIT_PRIVILEGED: "${RELAY_HBAR_RATE_LIMIT_PRIVILEGED}"
+      # WebSocket configuration
+      WS_CONNECTION_LIMIT: "${RELAY_WS_CONNECTION_LIMIT}"
+      WS_CONNECTION_LIMIT_PER_IP: "${RELAY_WS_CONNECTION_LIMIT_PER_IP}"
+      WS_MAX_INACTIVITY_TTL: "${RELAY_WS_MAX_INACTIVITY_TTL}"
+      WS_MULTIPLE_ADDRESSES_ENABLED: "${RELAY_WS_MULTIPLE_ADDRESSES_ENABLED}"
+      WS_SUBSCRIPTION_LIMIT: "${RELAY_WS_SUBSCRIPTION_LIMIT}"
+    ports:
+      - "7546:7546"
+      - "8546:8546"
+    depends_on:
+      - grpc
+      - rest
+    networks:
+      - goliath-network
+    restart: unless-stopped
+
+  # --- Block Node (for archival) ---
+  block-node:
+    image: "${BLOCK_NODE_IMAGE_PREFIX}hiero-block-node:${BLOCK_NODE_IMAGE_TAG}"
+    container_name: goliath-block-node
+    environment:
+      JAVA_OPTS: "${BLOCK_NODE_JAVA_OPTS}"
+      BLOCK_NODE_STORAGE_ROOT_PATH: "${BLOCK_NODE_STORAGE_ROOT_PATH}"
+      # Subscribe to blockstreams from all nodes
+      BLOCK_NODE_STREAM_SOURCES: "node1,node2,node3,node4"
+    volumes:
+      - "${APPLICATION_ROOT_PATH}/block-node/storage:/app/storage"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node1/blockStreams:/data/blockStreams/node1:ro"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node2/blockStreams:/data/blockStreams/node2:ro"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node3/blockStreams:/data/blockStreams/node3:ro"
+      - "${NETWORK_NODE_LOGS_ROOT_PATH}/node4/blockStreams:/data/blockStreams/node4:ro"
+    ports:
+      - "8080:8080"
+    networks:
+      - goliath-network
+    restart: unless-stopped
+
+  # --- Mirror Node Explorer ---
+  explorer:
+    image: "${MIRROR_NODE_EXPLORER_IMAGE_PREFIX}hedera-mirror-node-explorer:${MIRROR_NODE_EXPLORER_IMAGE_TAG}"
+    container_name: goliath-explorer
+    environment:
+      MIRROR_NODE_URL: "http://rest:5551/"
+    volumes:
+      - "${APPLICATION_ROOT_PATH}/explorer-networks.json:/usr/share/nginx/html/networks-config.json:ro"
+    ports:
+      - "8090:80"
+    depends_on:
+      - rest
+    networks:
+      - goliath-network
+    restart: unless-stopped
+
+  # --- MinIO for storage ---
+  minio:
+    image: minio/minio:latest
+    container_name: goliath-minio
+    environment:
+      MINIO_ROOT_USER: "${MINIO_ROOT_USER}"
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD}"
+    volumes:
+      - "${APPLICATION_ROOT_PATH}/minio/data:/data"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    command: server /data --console-address ":9001"
+    networks:
+      - goliath-network
+    restart: unless-stopped
+
+  # --- Monitoring (optional) ---
+  prometheus:
+    image: "${PROMETHEUS_IMAGE_NAME}:${PROMETHEUS_IMAGE_TAG}"
+    container_name: goliath-prometheus
+    volumes:
+      - "${APPLICATION_ROOT_PATH}/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "${APPLICATION_ROOT_PATH}/prometheus/data:/prometheus"
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - goliath-network
+    restart: unless-stopped
+
+  grafana:
+    image: "${GRAFANA_IMAGE_NAME}:${GRAFANA_IMAGE_TAG}"
+    container_name: goliath-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - "${APPLICATION_ROOT_PATH}/grafana/data:/var/lib/grafana"
+      - "${APPLICATION_ROOT_PATH}/compose-network/grafana/dashboards:/var/lib/grafana/dashboards"
+      - "${APPLICATION_ROOT_PATH}/compose-network/grafana/datasources:/etc/grafana/provisioning/datasources"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - goliath-network
+    restart: unless-stopped
+
+networks:
+  goliath-network:
+    driver: bridge
+    name: goliath-network

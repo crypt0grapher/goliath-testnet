@@ -1,0 +1,35 @@
+{
+  "name": "goliath-admin-tools",
+  "version": "1.0.0",
+  "description": "Administrative tools for Goliath Testnet council governance",
+  "main": "council-governance.js",
+  "bin": {
+    "goliath-council": "./goliath-council-cli.js"
+  },
+  "scripts": {
+    "start": "node goliath-council-cli.js",
+    "init": "node goliath-council-cli.js init",
+    "status": "node goliath-council-cli.js status"
+  },
+  "dependencies": {
+    "@hashgraph/sdk": "^2.66.0",
+    "chalk": "^4.1.2",
+    "cli-table3": "^0.6.5",
+    "commander": "^11.1.0",
+    "dotenv": "^16.5.0",
+    "node-fetch": "^2.7.0"
+  },
+  "devDependencies": {},
+  "keywords": [
+    "goliath",
+    "testnet",
+    "hedera",
+    "hiero",
+    "blockchain",
+    "governance",
+    "validator",
+    "council"
+  ],
+  "author": "Goliath Testnet Team",
+  "license": "Apache-2.0"
+}

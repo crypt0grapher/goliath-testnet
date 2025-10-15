@@ -1,0 +1,68 @@
+version: "3.8"
+
+# Goliath Testnet - Node 6 (VPS 2)
+# This runs on goliath-consensus-2
+
+services:
+  goliath-node6:
+    image: "gcr.io/hedera-registry/consensus-node:0.64.0"
+    container_name: goliath-node6
+    hostname: goliath-node6
+    user: root
+    restart: unless-stopped
+    mem_swappiness: 0
+    environment:
+      NODE_ID: 6
+      NODE_ACCOUNT_ID: 0.0.9
+      GOSSIP_PORT: 6006
+      GRPC_PORT: 50211
+      # Java settings
+      PLATFORM_JAVA_HEAP_MIN: 2g
+      PLATFORM_JAVA_HEAP_MAX: 14g
+      PLATFORM_JAVA_OPTS: "-XX:+UnlockExperimentalVMOptions -XX:+UseZGC -Xlog:gc*:gc.log"
+      # Network configuration
+      HEDERA_NETWORK_NAME: "Goliath testnet"
+      HEDERA_NATIVE_TOKEN_SYMBOL: "XCN"
+      HEDERA_CHAIN_ID: "8901"
+      # Enable features
+      HEDERA_BLOCK_STREAM_ENABLED: "true"
+      HEDERA_BLOCK_STREAM_PATH: "/opt/hgcapp/blockStreams"
+      HEDERA_ADDRESS_BOOK_DYNAMIC: "true"
+      HEDERA_NODE_STAKE_REWARD_ENABLED: "true"
+      # Bootstrap nodes (coordinator machine)
+      HEDERA_BOOTSTRAP_NODES: "${COORDINATOR_IP}:6001,${COORDINATOR_IP}:6002,${COORDINATOR_IP}:6003,${COORDINATOR_IP}:6004"
+      HEDERA_NODE_EXTERNAL_IP: "${NODE6_EXTERNAL_IP}"
+    volumes:
+      # Data persistence
+      - /opt/goliath/node-data/accountBalances:/opt/hgcapp/accountBalances
+      - /opt/goliath/node-data/recordStreams:/opt/hgcapp/recordStreams
+      - /opt/goliath/node-data/blockStreams:/opt/hgcapp/blockStreams
+      - /opt/goliath/node-data/eventStreams:/opt/hgcapp/eventStreams
+      - /opt/goliath/node-data/logs:/opt/hgcapp/services-hedera/HapiApp2.0/output
+      - /opt/goliath/node-data/stats:/opt/hgcapp/services-hedera/HapiApp2.0/data/stats
+      # Configuration files
+      - /opt/goliath/config:/opt/hgcapp/services-hedera/HapiApp2.0/data/config
+      - /opt/goliath/config.multinode.txt:/opt/hgcapp/services-hedera/HapiApp2.0/config.txt:ro
+      - /opt/goliath/settings.txt:/opt/hgcapp/services-hedera/HapiApp2.0/settings.txt:ro
+      - /opt/goliath/log4j2.xml:/opt/hgcapp/services-hedera/HapiApp2.0/log4j2.xml:ro
+      # TLS certificates
+      - /opt/goliath/tls/node6-grpc.crt:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.crt:ro
+      - /opt/goliath/tls/node6-grpc.key:/opt/hgcapp/services-hedera/HapiApp2.0/hedera.key:ro
+      # Keys
+      - /opt/goliath/keys:/opt/hgcapp/services-hedera/HapiApp2.0/data/keys:ro
+    ports:
+      - "6006:6001/tcp"    # Gossip port
+      - "50216:50211/tcp"  # gRPC port
+    networks:
+      - goliath-node6-network
+    healthcheck:
+      test: ["CMD","grep","-Ei","Now current platform status = ACTIVE|Hedera - HederaNode#6 is ACTIVE","/opt/hgcapp/services-hedera/HapiApp2.0/output/hgcaa.log"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+networks:
+  goliath-node6-network:
+    driver: bridge
+    name: goliath-node6-network

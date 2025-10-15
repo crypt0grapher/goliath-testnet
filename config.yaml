@@ -1248,7 +1248,7 @@ services:
         condition: service_started
         required: true
     environment:
-      CHAIN_ID: "0x12a"
+      CHAIN_ID: "0x22c5"
       DEBUG_API_ENABLED: "true"
       DEFAULT_RATE_LIMIT: "200"
       DEV_MODE: "false"
@@ -1304,7 +1304,7 @@ services:
         condition: service_started
         required: true
     environment:
-      CHAIN_ID: "0x12a"
+      CHAIN_ID: "0x22c5"
       DEFAULT_RATE_LIMIT: "200"
       DEV_MODE: "false"
       E2E_RELAY_HOST: http://127.0.0.1:7546
